@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using AnotherSpinStatus.Utils;
 using UnityEngine;
 
 namespace AnotherSpinStatus.Classes;
@@ -18,7 +19,7 @@ public readonly struct MapInfo
         SP = 3000, // Supporter Pack
         IN = 4000 // Indie Pack
     }
-    private static readonly Dictionary<DlcAbbreviations, string> DlcNames = new()
+    private static readonly Dictionary<DlcAbbreviations, string> _dlcNames = new()
     {
         { DlcAbbreviations.BG, "Base Game" },
         { DlcAbbreviations.MC, "Monstercat DLC" },
@@ -60,7 +61,7 @@ public readonly struct MapInfo
         Difficulty = trackData.Difficulty.ToString();
         Rating = trackData.DifficultyRating;
         IsCustom = metadata.isCustom;
-        Pack = IsCustom ? null : DlcNames[(DlcAbbreviations)metadata.trackOrder - (metadata.trackOrder % 1000)];
+        Pack = IsCustom ? null : _dlcNames[(DlcAbbreviations)metadata.trackOrder - (metadata.trackOrder % 1000)];
         Duration = trackData.GameplayEndTick.ToSecondsInt();
         
         string? reference = metadataHandle.UniqueName;
@@ -108,10 +109,22 @@ public readonly struct MapInfo
         finalCover.ReadPixels(new Rect(0, 0, renderTexture.width, renderTexture.height), 0, 0);
         finalCover.Apply();
         RenderTexture.ReleaseTemporary(renderTexture);
-        
-        CoverArt = Convert.ToBase64String(ImageConversion
-            .EncodeNativeArrayToJPG(finalCover.GetRawTextureData<byte>(), finalCover.graphicsFormat,
-                (uint)finalCover.width, (uint)finalCover.height, 0u, Plugin.CoverArtQuality.Value).ToArray());
+
+        CoverArt = Plugin.CoverArtType.Value switch
+        {
+            CoverArtFileType.PNG => Convert.ToBase64String(ImageConversion
+                .EncodeNativeArrayToPNG(finalCover.GetRawTextureData<byte>(), finalCover.graphicsFormat,
+                    (uint)finalCover.width, (uint)finalCover.height)
+                .ToArray()),
+            
+            CoverArtFileType.BMP => Convert.ToBase64String(BitmapEncoder.Encode(finalCover.GetPixels32(),
+                (uint)finalCover.width, (uint)finalCover.height)),
+            
+            _ => Convert.ToBase64String(ImageConversion.EncodeNativeArrayToJPG(finalCover.GetRawTextureData<byte>(),
+                    finalCover.graphicsFormat, 
+                    (uint)finalCover.width, (uint)finalCover.height, 0u, Plugin.CoverArtQuality.Value)
+                .ToArray())
+        };
 
         MaxScore = metadataHandle.GetMaxPossibleScoreForDifficulty(trackData.Difficulty);
         // ReSharper disable once InvertIf
