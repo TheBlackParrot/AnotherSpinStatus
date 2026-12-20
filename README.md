@@ -1,3 +1,6 @@
+> [!WARNING]
+> This mod is now retired, as WebSocket feeds were implemented into the base game, providing the same data this mod can provide. To enable it, enable the *Settings > Multiplayer > Enable Room Websocket* setting and connect to `ws://localhost:6767` (also applies to single player mode, not just multiplayer!)
+
 # AnotherSpinStatus
 **Mod for Spin Rhythm XD that provides a WebSocket interface for live game events, similar to [SpinStatus](https://github.com/TakingFire/SpinStatus).**
 
